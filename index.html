@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hisab Kitab — Bangladesh FDR, DPS, Shanchaypatra, T-Bill &amp; Loan EMI Calculator</title>
+  <meta
+    name="description"
+    content="Zero-login Bangladesh personal finance calculator and bank rate hub. Calculate net take-home returns after AIT tax and Bangladesh Bank excise duty on FDR, DPS, Shanchaypatra, and Treasury Bills, plus true loan EMI and upfront fee costs."
+  />
+  <meta
+    name="keywords"
+    content="Bangladesh FDR calculator, DPS calculator Bangladesh, Shanchaypatra profit calculator, Bangladesh Bank T-Bill yield, Loan EMI calculator Bangladesh, AIT tax excise duty BDT, Hisab Kitab"
+  />
+  <meta name="author" content="Hisab Kitab" />
+  <meta name="theme-color" content="#001F3F" />
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Hisab Kitab — Bangladesh Net Return &amp; True Loan Cost Calculator" />
+  <meta
+    property="og:description"
+    content="Compare net take-home returns across Bangladeshi Bank FDR, DPS, T-Bills, and Shanchaypatra after AIT &amp; Excise Duty, or audit true loan EMI and upfront fees."
+  />
+
+  <!-- Google Fonts: JetBrains Mono for Tabular Financial Figures -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <!-- Sticky Minimalist Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">HK</div>
+        <div>
+          <div class="brand-title">
+            <span>Hisab Kitab</span>
+            <span class="brand-subtitle">Bangladesh Net Return &amp; True Loan Cost Calculator</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="trust-badge" id="last-updated-badge" title="Indicative rate schedule timestamp">
+          <span class="trust-dot" aria-hidden="true"></span>
+          <span>Rates Updated: <strong id="last-updated-text">Loading...</strong></span>
+        </div>
+
+        <button type="button" class="btn btn-secondary btn-sm" id="copy-link-btn">
+          <i data-lucide="share-2"></i>
+          <span>Copy Scenario Link</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Accessible 3-Tab Navigation -->
+    <div class="tab-nav-wrapper">
+      <div class="container">
+        <nav class="tab-nav" role="tablist" aria-label="Financial Calculators and Rate Directory">
+          <button
+            type="button"
+            class="tab-btn active"
+            role="tab"
+            id="tab-btn-invest"
+            aria-selected="true"
+            aria-controls="panel-invest"
+            data-tab="invest"
+            tabindex="0"
+          >
+            <i data-lucide="trending-up"></i>
+            <span>Invest &amp; Compare</span>
+          </button>
+
+          <button
+            type="button"
+            class="tab-btn"
+            role="tab"
+            id="tab-btn-loan"
+            aria-selected="false"
+            aria-controls="panel-loan"
+            data-tab="loan"
+            tabindex="-1"
+          >
+            <i data-lucide="calculator"></i>
+            <span>Loan EMI &amp; True Cost</span>
+          </button>
+
+          <button
+            type="button"
+            class="tab-btn"
+            role="tab"
+            id="tab-btn-rates"
+            aria-selected="false"
+            aria-controls="panel-rates"
+            data-tab="rates"
+            tabindex="-1"
+          >
+            <i data-lucide="landmark"></i>
+            <span>Live Bank Rates</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="app-main">
+    <div class="container">
+      <!-- ====================================================================
+           TAB 1: INVEST & COMPARE (LUMP-SUM + MONTHLY DPS)
+           ==================================================================== -->
+      <section
+        id="panel-invest"
+        class="tab-panel active"
+        role="tabpanel"
+        aria-labelledby="tab-btn-invest"
+      >
+        <div class="mode-bar">
+          <div class="segmented-control" role="group" aria-label="Investment Calculation Mode">
+            <button
+              type="button"
+              class="segment-btn active"
+              id="mode-btn-lumpsum"
+              data-mode="lumpsum"
+              aria-pressed="true"
+            >
+              Mode A: Lump-Sum Comparator
+            </button>
+            <button
+              type="button"
+              class="segment-btn"
+              id="mode-btn-dps"
+              data-mode="dps"
+              aria-pressed="false"
+            >
+              Mode B: Monthly DPS
+            </button>
+          </div>
+
+          <span class="card-kicker" id="invest-mode-subtitle">
+            Net Take-Home Yield After NBR AIT &amp; BB Excise Duty
+          </span>
+        </div>
+
+        <!-- MODE A: LUMP-SUM COMPARATOR (FDR vs. T-Bill vs. Shanchaypatra) -->
+        <div id="invest-lumpsum-view" class="calc-grid">
+          <!-- Inputs Column -->
+          <aside class="card" aria-label="Lump-Sum Investment Parameters">
+            <div class="card-header">
+              <h2 class="card-title">Lump-Sum Parameters</h2>
+              <span class="badge badge-neutral">BDT</span>
+            </div>
+
+            <div class="form-group">
+              <div class="form-label-row">
+                <label for="ls-principal">Principal Amount</label>
+                <span class="form-helper mono" id="ls-principal-words">5.00 Lakh</span>
+              </div>
+              <div class="input-wrapper">
+                <span class="input-prefix">৳</span>
+                <input
+                  type="number"
+                  id="ls-principal"
+                  class="form-input has-prefix"
+                  value="500000"
+                  min="10000"
+                  max="50000000"
+                  step="10000"
+                />
+              </div>
+              <input
+                type="range"
+                id="ls-principal-slider"
+                class="range-slider"
+                min="50000"
+                max="10000000"
+                step="50000"
+                value="500000"
+                aria-label="Principal Amount Slider"
+              />
+              <div class="pill-group" id="ls-principal-pills" aria-label="Quick Principal Presets">
+                <button type="button" class="pill-btn" data-val="100000">1L</button>
+                <button type="button" class="pill-btn active" data-val="500000">5L</button>
+                <button type="button" class="pill-btn" data-val="1000000">10L</button>
+                <button type="button" class="pill-btn" data-val="2500000">25L</button>
+                <button type="button" class="pill-btn" data-val="5000000">50L</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="form-label-row">
+                <label>Investment Tenure</label>
+                <span class="form-helper mono" id="ls-tenure-label">12 Months</span>
+              </div>
+              <div class="pill-group" id="ls-tenure-pills" role="group" aria-label="Investment Tenure">
+                <button type="button" class="pill-btn" data-months="3">3M (91d)</button>
+                <button type="button" class="pill-btn" data-months="6">6M (182d)</button>
+                <button type="button" class="pill-btn active" data-months="12">1Y (364d)</button>
+                <button type="button" class="pill-btn" data-months="36">3Y</button>
+                <button type="button" class="pill-btn" data-months="60">5Y</button>
+              </div>
+              <span class="form-helper">
+                T-Bills apply to 3M/6M/1Y; Shanchaypatra applies to 3Y/5Y horizons.
+              </span>
+            </div>
+
+            <div class="form-group">
+              <div class="toggle-box">
+                <div class="toggle-info">
+                  <span class="toggle-title">Has Valid e-TIN / PSR</span>
+                  <span class="toggle-desc" id="ls-tin-desc">10% AIT on bank/T-Bill profit (vs. 15% without)</span>
+                </div>
+                <label class="switch" aria-label="Has Valid e-TIN">
+                  <input type="checkbox" id="ls-has-tin" checked />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="info-note">
+              <i data-lucide="info"></i>
+              <span>
+                Bank FDR incurs annual Bangladesh Bank Excise Duty based on peak maturity balance. Government T-Bills and Shanchaypatra carry zero excise duty.
+              </span>
+            </div>
+          </aside>
+
+          <!-- Results Column -->
+          <div class="results-stack">
+            <!-- Side-by-Side Winner Cards -->
+            <div class="winner-grid" id="ls-winner-cards" aria-live="polite">
+              <!-- Populated dynamically by app.js -->
+            </div>
+
+            <!-- Sortable Bank FDR Comparison Table -->
+            <div class="card">
+              <div class="table-toolbar">
+                <div>
+                  <h3 class="card-title">Bank FDR Net Payout Ranking</h3>
+                  <span class="form-helper" id="ls-table-subtitle">
+                    Ranked by net take-home profit after AIT &amp; Excise Duty
+                  </span>
+                </div>
+                <span class="badge badge-gold" id="ls-excise-badge">Excise Slab: ৳ 500/yr</span>
+              </div>
+
+              <div class="table-scroll">
+                <table class="data-table" id="ls-fdr-table">
+                  <thead>
+                    <tr>
+                      <th class="sortable" data-sort="name">Bank</th>
+                      <th class="num sortable" data-sort="rate">Rate (%)</th>
+                      <th class="num sortable" data-sort="gross">Gross Profit</th>
+                      <th class="num sortable" data-sort="ait">AIT Tax</th>
+                      <th class="num sortable" data-sort="excise">Excise Duty</th>
+                      <th class="num sortable" data-sort="netProfit">Net Profit</th>
+                      <th class="num sortable" data-sort="netMaturity">Net Maturity</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ls-fdr-tbody">
+                    <!-- Populated dynamically by app.js -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE B: MONTHLY DPS CALCULATOR -->
+        <div id="invest-dps-view" class="calc-grid hidden">
+          <!-- Inputs Column -->
+          <aside class="card" aria-label="Monthly DPS Parameters">
+            <div class="card-header">
+              <h2 class="card-title">Monthly DPS Parameters</h2>
+              <span class="badge badge-neutral">Compounded</span>
+            </div>
+
+            <div class="form-group">
+              <div class="form-label-row">
+                <label for="dps-monthly">Monthly Installment</label>
+                <span class="form-helper mono" id="dps-monthly-badge">৳ 5,000 / mo</span>
+              </div>
+              <div class="input-wrapper">
+                <span class="input-prefix">৳</span>
+                <input
+                  type="number"
+                  id="dps-monthly"
+                  class="form-input has-prefix"
+                  value="5000"
+                  min="500"
+                  max="500000"
+                  step="500"
+                />
+              </div>
+              <input
+                type="range"
+                id="dps-monthly-slider"
+                class="range-slider"
+                min="1000"
+                max="100000"
+                step="1000"
+                value="5000"
+                aria-label="Monthly Installment Slider"
+              />
+              <div class="pill-group" id="dps-monthly-pills">
+                <button type="button" class="pill-btn" data-val="2000">2K</button>
+                <button type="button" class="pill-btn active" data-val="5000">5K</button>
+                <button type="button" class="pill-btn" data-val="10000">10K</button>
+                <button type="button" class="pill-btn" data-val="25000">25K</button>
+                <button type="button" class="pill-btn" data-val="50000">50K</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="form-label-row">
+                <label>DPS Tenure</label>
+                <span class="form-helper mono" id="dps-tenure-label">60 Months</span>
+              </div>
+              <div class="pill-group" id="dps-tenure-pills" role="group" aria-label="DPS Tenure">
+                <button type="button" class="pill-btn" data-months="12">1 Year</button>
+                <button type="button" class="pill-btn" data-months="36">3 Years</button>
+                <button type="button" class="pill-btn active" data-months="60">5 Years</button>
+                <button type="button" class="pill-btn" data-months="120">10 Years</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="form-label-row">
+                <label for="dps-rate">Annual Interest Rate</label>
+                <span class="form-helper">Custom or Bank Preset</span>
+              </div>
+              <div class="input-wrapper">
+                <input
+                  type="number"
+                  id="dps-rate"
+                  class="form-input has-suffix"
+                  value="9.50"
+                  min="1"
+                  max="20"
+                  step="0.05"
+                />
+                <span class="input-suffix">%</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="toggle-box">
+                <div class="toggle-info">
+                  <span class="toggle-title">Has Valid e-TIN / PSR</span>
+                  <span class="toggle-desc" id="dps-tin-desc">10% AIT deducted at maturity (vs. 15% without)</span>
+                </div>
+                <label class="switch" aria-label="Has Valid e-TIN for DPS">
+                  <input type="checkbox" id="dps-has-tin" checked />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Results Column -->
+          <div class="results-stack">
+            <div class="card" aria-live="polite">
+              <div class="card-header">
+                <h3 class="card-title">DPS Net Maturity Breakdown</h3>
+                <span class="badge badge-winner" id="dps-effective-badge">Monthly Compounded</span>
+              </div>
+
+              <div class="kpi-strip">
+                <div class="kpi-box">
+                  <div class="kpi-label">Total Deposited</div>
+                  <div class="kpi-value" id="dps-out-deposited">৳ 0</div>
+                </div>
+                <div class="kpi-box">
+                  <div class="kpi-label">Gross Profit</div>
+                  <div class="kpi-value" id="dps-out-gross">৳ 0</div>
+                </div>
+                <div class="kpi-box">
+                  <div class="kpi-label">AIT + Excise Duty</div>
+                  <div class="kpi-value" id="dps-out-deductions">৳ 0</div>
+                </div>
+                <div class="kpi-box emerald-highlight">
+                  <div class="kpi-label">Net Maturity Payout</div>
+                  <div class="kpi-value" id="dps-out-net">৳ 0</div>
+                </div>
+              </div>
+
+              <ul class="breakdown-list">
+                <li>
+                  <span>Gross Maturity Value (Before Tax &amp; Duty)</span>
+                  <span class="num" id="dps-detail-gross-mat">৳ 0</span>
+                </li>
+                <li class="deduction">
+                  <span>Source Tax / AIT Deducted (<span id="dps-detail-ait-pct">10%</span>)</span>
+                  <span class="num" id="dps-detail-ait">- ৳ 0</span>
+                </li>
+                <li class="deduction">
+                  <span>Bangladesh Bank Excise Duty (Based on Peak Balance)</span>
+                  <span class="num" id="dps-detail-excise">- ৳ 0</span>
+                </li>
+                <li>
+                  <strong>Net Take-Home Profit</strong>
+                  <strong class="num" id="dps-detail-net-profit">৳ 0</strong>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Bank DPS Rate Comparison Table -->
+            <div class="card">
+              <div class="table-toolbar">
+                <div>
+                  <h3 class="card-title">Bank DPS Comparison (<span id="dps-table-tenure-title">5 Years</span>)</h3>
+                  <span class="form-helper">Click any bank row to load its rate into the calculator above</span>
+                </div>
+              </div>
+
+              <div class="table-scroll">
+                <table class="data-table" id="dps-bank-table">
+                  <thead>
+                    <tr>
+                      <th>Bank</th>
+                      <th class="num">DPS Rate (%)</th>
+                      <th class="num">Gross Profit</th>
+                      <th class="num">AIT + Duty</th>
+                      <th class="num">Net Maturity</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dps-bank-tbody">
+                    <!-- Populated dynamically by app.js -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 2: LOAN EMI & TRUE COST CALCULATOR
+           ==================================================================== -->
+      <section
+        id="panel-loan"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-btn-loan"
+      >
+        <div class="calc-grid">
+          <!-- Loan Inputs Column -->
+          <aside class="card" aria-label="Loan Parameters">
+            <div class="card-header">
+              <h2 class="card-title">Loan Parameters</h2>
+              <span class="badge badge-neutral">Reducing Balance</span>
+            </div>
+
+            <div class="form-group">
+              <label for="loan-type">Loan Facility Type</label>
+              <select id="loan-type" class="form-select">
+                <option value="personal" selected>Personal Loan</option>
+                <option value="home">Home Loan</option>
+                <option value="car">Car / Auto Loan</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="loan-bank-preset">Bank Rate Preset</label>
+              <select id="loan-bank-preset" class="form-select">
+                <option value="custom">Custom Rate &amp; Fee</option>
+                <!-- Bank options populated dynamically by app.js -->
+              </select>
+              <span class="form-helper">Selecting a bank auto-fills published rate &amp; processing fee.</span>
+            </div>
+
+            <div class="form-group">
+              <div class="form-label-row">
+                <label for="loan-amount">Loan Principal Amount</label>
+                <span class="form-helper mono" id="loan-amount-words">5.00 Lakh</span>
+              </div>
+              <div class="input-wrapper">
+                <span class="input-prefix">৳</span>
+                <input
+                  type="number"
+                  id="loan-amount"
+                  class="form-input has-prefix"
+                  value="500000"
+                  min="50000"
+                  max="50000000"
+                  step="25000"
+                />
+              </div>
+              <input
+                type="range"
+                id="loan-amount-slider"
+                class="range-slider"
+                min="100000"
+                max="15000000"
+                step="100000"
+                value="500000"
+                aria-label="Loan Principal Slider"
+              />
+              <div class="pill-group" id="loan-amount-pills">
+                <button type="button" class="pill-btn" data-val="300000">3L</button>
+                <button type="button" class="pill-btn active" data-val="500000">5L</button>
+                <button type="button" class="pill-btn" data-val="1500000">15L</button>
+                <button type="button" class="pill-btn" data-val="5000000">50L</button>
+                <button type="button" class="pill-btn" data-val="10000000">1Cr</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="form-label-row">
+                <label for="loan-years">Repayment Tenure (Years)</label>
+                <span class="form-helper mono" id="loan-months-label">60 Months</span>
+              </div>
+              <div class="input-wrapper">
+                <input
+                  type="number"
+                  id="loan-years"
+                  class="form-input has-suffix"
+                  value="5"
+                  min="1"
+                  max="25"
+                  step="1"
+                />
+                <span class="input-suffix">Yrs</span>
+              </div>
+              <input
+                type="range"
+                id="loan-years-slider"
+                class="range-slider"
+                min="1"
+                max="25"
+                step="1"
+                value="5"
+                aria-label="Loan Tenure Slider"
+              />
+            </div>
+
+            <div class="form-group">
+              <div class="form-label-row">
+                <label for="loan-rate">Annual Interest Rate</label>
+                <span class="form-helper">Reducing Balance</span>
+              </div>
+              <div class="input-wrapper">
+                <input
+                  type="number"
+                  id="loan-rate"
+                  class="form-input has-suffix"
+                  value="13.50"
+                  min="1"
+                  max="25"
+                  step="0.05"
+                />
+                <span class="input-suffix">%</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="form-label-row">
+                <label for="loan-fee">Processing Fee (%)</label>
+                <span class="form-helper">+15% Govt VAT on Fee</span>
+              </div>
+              <div class="input-wrapper">
+                <input
+                  type="number"
+                  id="loan-fee"
+                  class="form-input has-suffix"
+                  value="0.50"
+                  min="0"
+                  max="5"
+                  step="0.05"
+                />
+                <span class="input-suffix">%</span>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Loan Results Column -->
+          <div class="results-stack">
+            <div class="card" aria-live="polite">
+              <div class="card-header">
+                <h3 class="card-title">Monthly EMI &amp; True Borrowing Cost</h3>
+                <span class="badge badge-gold" id="loan-preset-badge">Custom Schedule</span>
+              </div>
+
+              <div class="kpi-strip">
+                <div class="kpi-box highlight">
+                  <div class="kpi-label">Monthly EMI</div>
+                  <div class="kpi-value" id="loan-out-emi">৳ 0</div>
+                </div>
+                <div class="kpi-box">
+                  <div class="kpi-label">Total Interest Payable</div>
+                  <div class="kpi-value" id="loan-out-interest">৳ 0</div>
+                </div>
+                <div class="kpi-box">
+                  <div class="kpi-label">Upfront Fee + 15% VAT</div>
+                  <div class="kpi-value" id="loan-out-upfront">৳ 0</div>
+                </div>
+                <div class="kpi-box emerald-highlight">
+                  <div class="kpi-label">Net Disbursed Cash</div>
+                  <div class="kpi-value" id="loan-out-disbursed">৳ 0</div>
+                </div>
+              </div>
+
+              <!-- Pure SVG Principal vs. Interest Breakdown -->
+              <div class="chart-panel">
+                <div class="svg-chart-wrap" id="loan-svg-container" aria-label="Principal versus Interest Donut Chart">
+                  <!-- Pure SVG injected dynamically by app.js -->
+                </div>
+
+                <div class="chart-legend">
+                  <div class="legend-item">
+                    <span class="legend-label">
+                      <span class="legend-swatch swatch-navy" aria-hidden="true"></span>
+                      <span>Sanctioned Loan Principal (<span id="loan-pct-principal">0%</span>)</span>
+                    </span>
+                    <span class="num" id="loan-legend-principal">৳ 0</span>
+                  </div>
+
+                  <div class="legend-item">
+                    <span class="legend-label">
+                      <span class="legend-swatch swatch-gold" aria-hidden="true"></span>
+                      <span>Total Interest Cost (<span id="loan-pct-interest">0%</span>)</span>
+                    </span>
+                    <span class="num" id="loan-legend-interest">৳ 0</span>
+                  </div>
+
+                  <div class="legend-item">
+                    <span class="legend-label">
+                      <span class="legend-swatch swatch-silver" aria-hidden="true"></span>
+                      <span>Processing Fee + 15% VAT (<span id="loan-fee-detail">৳ 0 + ৳ 0</span>)</span>
+                    </span>
+                    <span class="num" id="loan-legend-fees">৳ 0</span>
+                  </div>
+
+                  <div class="legend-item">
+                    <strong>Total Repayment Outflow (Principal + Interest)</strong>
+                    <strong class="num" id="loan-legend-total">৳ 0</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Collapsible Amortization Schedule -->
+            <div class="card">
+              <div class="table-toolbar">
+                <div>
+                  <h3 class="card-title">Amortization Schedule</h3>
+                  <span class="form-helper">Year-by-year &amp; month-by-month reducing balance breakdown</span>
+                </div>
+
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    id="toggle-amort-granularity"
+                    data-view="yearly"
+                  >
+                    <i data-lucide="calendar"></i>
+                    <span>Show Monthly</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    id="toggle-amort-visibility"
+                    aria-expanded="true"
+                  >
+                    <i data-lucide="chevrons-up-down"></i>
+                    <span>Collapse Table</span>
+                  </button>
+
+                  <button type="button" class="btn btn-primary btn-sm" id="download-csv-btn">
+                    <i data-lucide="download"></i>
+                    <span>Download CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="table-scroll" id="amort-table-wrapper">
+                <table class="data-table" id="amort-table">
+                  <thead>
+                    <tr>
+                      <th id="amort-period-header">Year</th>
+                      <th class="num">Opening Balance</th>
+                      <th class="num">EMI Paid</th>
+                      <th class="num">Principal Repaid</th>
+                      <th class="num">Interest Paid</th>
+                      <th class="num">Closing Balance</th>
+                    </tr>
+                  </thead>
+                  <tbody id="amort-tbody">
+                    <!-- Populated dynamically by app.js -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 3: LIVE BANK RATE DIRECTORY
+           ==================================================================== -->
+      <section
+        id="panel-rates"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-btn-rates"
+      >
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Bangladesh Bank &amp; Retail Institution Rate Directory</h2>
+              <span class="form-helper">
+                Compare published FDR, DPS, Government Securities, and Retail Loan schedules across major institutions
+              </span>
+            </div>
+            <span class="badge badge-neutral" id="directory-count-badge">10 Banks + Govt</span>
+          </div>
+
+          <div class="directory-controls">
+            <div class="input-wrapper">
+              <span class="input-prefix">
+                <i data-lucide="search" style="width: 15px; height: 15px;"></i>
+              </span>
+              <input
+                type="search"
+                id="directory-search"
+                class="form-input has-prefix"
+                placeholder="Search bank or scheme (e.g., BRAC, Prime, T-Bill, Shanchaypatra)..."
+                aria-label="Search bank or financial instrument"
+              />
+            </div>
+
+            <div class="pill-group" id="directory-filter-pills" role="group" aria-label="Filter Directory by Product">
+              <button type="button" class="pill-btn active" data-filter="all">All</button>
+              <button type="button" class="pill-btn" data-filter="fdr">FDR</button>
+              <button type="button" class="pill-btn" data-filter="dps">DPS</button>
+              <button type="button" class="pill-btn" data-filter="govt">Govt Securities</button>
+              <button type="button" class="pill-btn" data-filter="loans">Loans</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table" id="directory-table">
+              <thead>
+                <tr>
+                  <th>Institution / Scheme</th>
+                  <th>Category</th>
+                  <th class="num">3M / 6M</th>
+                  <th class="num">1 Year</th>
+                  <th class="num">3 Years</th>
+                  <th class="num">5 Years</th>
+                  <th class="num">Details / Loan Range</th>
+                </tr>
+              </thead>
+              <tbody id="directory-tbody">
+                <!-- Populated dynamically by app.js -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="info-note">
+            <i data-lucide="shield-check"></i>
+            <span>
+              Islamic Shariah banks (such as Islami Bank Bangladesh PLC) declare provisional Mudaraba profit rates subject to final annual weightage distribution.
+            </span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Minimalist Institutional Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hisab Kitab</strong> — Independent Bangladesh Retail Finance Calculator.
+        Rates shown are static indicative schedules and may change per Bangladesh Bank monetary policy, bank ALCO revisions, or NBR Finance Act updates. Always verify final offer letters and AIT/PSR certificates with your branch before transacting.
+      </div>
+      <div class="mono">BDT (৳) &middot; en-IN</div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="app-toast" role="status" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="rates.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
+  </script>
+</body>
+</html>
